@@ -10,10 +10,12 @@ import java.io.IOException;
 public class HelloApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(HelloApplication.class.getResource("hello-view.fxml"));
-        Scene scene = new Scene(fxmlLoader.load(), 820, 540);
-        stage.setTitle("Bosque Áureo - Gestión de Arriendos");
+        FXMLLoader fxmlLoader = new FXMLLoader(HelloApplication.class.getResource("Iniciosesion.fxml"));
+        Scene scene = new Scene(fxmlLoader.load());
+        stage.setTitle("Bosque Áureo - Iniciar Sesión");
+        stage.setResizable(false);
         stage.setScene(scene);
+        stage.centerOnScreen();
         stage.show();
     }
 }
