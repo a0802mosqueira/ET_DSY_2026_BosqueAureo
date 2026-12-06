@@ -379,14 +379,6 @@ public class ArriendoVistaController {
     private String obtenerProfesorActual() {
         return txtProfesor.getText() == null ? "" : txtProfesor.getText().trim();
     }
-
-    private String generarCodigoSiVacio(String actual) {
-        if (actual != null && !actual.isBlank()) {
-            return actual;
-        }
-        return "ARR-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-    }
-
     private int obtenerPersonas(Arriendo arr) {
         if (arr instanceof SalaGrande) {
             return ((SalaGrande) arr).getCantidadPersonas();
