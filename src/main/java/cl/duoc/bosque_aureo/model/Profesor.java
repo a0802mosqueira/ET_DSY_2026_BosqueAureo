@@ -15,6 +15,15 @@ public class Profesor {
         setModalidadPago(modalidadPago);
     }
 
+
+    public Profesor(int id, String rut, String nombreCompleto, String telefono, String modalidadPago) {
+        setId(id);
+        setRut(rut);
+        setNombreCompleto(nombreCompleto);
+        setTelefono(telefono);
+        setModalidadPago(modalidadPago);
+    }
+
     public int getId() {
         return id;
     }
@@ -76,5 +85,10 @@ public class Profesor {
             throw new IllegalArgumentException("Modalidad de pago inválida");
         }
         this.modalidadPago = limpia;
+    }
+
+    @Override
+    public String toString() {
+        return nombreCompleto + " (" + rut + ")";
     }
 }

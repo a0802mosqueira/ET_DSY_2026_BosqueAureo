@@ -1,9 +1,11 @@
 package cl.duoc.bosque_aureo.controller;
 
-import cl.duoc.bosque_aureo.dao.ArriendoDAO;
 import cl.duoc.bosque_aureo.dao.ArriendoJdbcDAO;
+import cl.duoc.bosque_aureo.dao.ArriendoRepository;
 import cl.duoc.bosque_aureo.dao.PersistenciaException;
+import cl.duoc.bosque_aureo.dao.ProfesorJdbcDAO;
 import cl.duoc.bosque_aureo.model.Arriendo;
+import cl.duoc.bosque_aureo.model.Profesor;
 import cl.duoc.bosque_aureo.model.SalaChica;
 import cl.duoc.bosque_aureo.model.SalaGrande;
 import javafx.beans.property.SimpleDoubleProperty;
@@ -24,94 +26,57 @@ import java.util.UUID;
 
 public class ArriendoVistaController {
 
-    private static final String SIN_PLAN = "Sin plan (Ocasional)";
-    private static final String PLAN_1 = "Plan Mensual 1 ($198.000)";
-    private static final String PLAN_2 = "Plan Mensual 2 ($343.200)";
-    private static final String PLAN_3 = "Plan Mensual 3 ($475.200)";
-    private static final String PLAN_4 = "Plan Mensual 4 ($580.800)";
+    private static final List<String> PLANES = List.of(
+            "Sin plan (Ocasional)",
+            "Plan Mensual 1 ($198.000)",
+            "Plan Mensual 2 ($343.200)",
+            "Plan Mensual 3 ($475.200)",
+            "Plan Mensual 4 ($580.800)"
+    );
 
-    @FXML
-    private ComboBox<String> cmbTipoSala;
+    @FXML private ComboBox<String> cmbTipoSala;
+    @FXML private TextField txtCodigo;
+    @FXML private ComboBox<String> cmbEstado;
+    @FXML private ComboBox<String> cmbPlanMensual;
+    @FXML private TextField txtCantidadHoras;
+    @FXML private TextField txtProfesor;
+    @FXML private TextField txtTipoActividad;
+    @FXML private TextField txtHoraInicio;
+    @FXML private TextField txtCantidadPersonas;
+    @FXML private TextField txtTipoUso;
+    @FXML private CheckBox chkUsaPlanMensual;
+    @FXML private TableView<Arriendo> tblArriendos;
+    @FXML private TableColumn<Arriendo, String> colSala;
+    @FXML private TableColumn<Arriendo, String> colEstado;
+    @FXML private TableColumn<Arriendo, Integer> colHoras;
+    @FXML private TableColumn<Arriendo, String> colProfesor;
+    @FXML private TableColumn<Arriendo, String> colActividad;
+    @FXML private TableColumn<Arriendo, Integer> colHoraInicio;
+    @FXML private TableColumn<Arriendo, Integer> colPersonas;
+    @FXML private TableColumn<Arriendo, Double> colCosto;
+    @FXML private Label lblMensaje;
 
-    @FXML
-    private TextField txtCodigo;
-
-    @FXML
-    private ComboBox<String> cmbEstado;
-
-    @FXML
-    private ComboBox<String> cmbPlanMensual;
-
-    @FXML
-    private TextField txtCantidadHoras;
-
-    @FXML
-    private TextField txtProfesor;
-
-    @FXML
-    private TextField txtTipoActividad;
-
-    @FXML
-    private TextField txtHoraInicio;
-
-    @FXML
-    private TextField txtCantidadPersonas;
-
-    @FXML
-    private TextField txtTipoUso;
-
-    @FXML
-    private CheckBox chkUsaPlanMensual;
-
-    @FXML
-    private TableView<Arriendo> tblArriendos;
-
-    @FXML
-    private TableColumn<Arriendo, String> colSala;
-
-    @FXML
-    private TableColumn<Arriendo, String> colEstado;
-
-    @FXML
-    private TableColumn<Arriendo, Integer> colHoras;
-
-    @FXML
-    private TableColumn<Arriendo, String> colProfesor;
-
-    @FXML
-    private TableColumn<Arriendo, String> colActividad;
-
-    @FXML
-    private TableColumn<Arriendo, Integer> colHoraInicio;
-
-    @FXML
-    private TableColumn<Arriendo, Integer> colPersonas;
-
-    @FXML
-    private TableColumn<Arriendo, Double> colCosto;
-
-    @FXML
-    private Label lblMensaje;
-
-    private final ArriendoDAO arriendoDAO = new ArriendoJdbcDAO();
+    private final ArriendoRepository arriendoRepository = new ArriendoRepository(new ArriendoJdbcDAO());
+    private final ProfesorJdbcDAO.ProfesorRepository profesorRepository = new ProfesorJdbcDAO.ProfesorRepository(new ProfesorJdbcDAO());
     private final ObservableList<Arriendo> datosTabla = FXCollections.observableArrayList();
     private String codigoSeleccionado;
 
     @FXML
     public void initialize() {
         cmbTipoSala.setItems(FXCollections.observableArrayList(SalaGrande.TIPO, SalaChica.TIPO));
-        cmbEstado.setItems(FXCollections.observableArrayList(
-                "Disponible", "Arrendado", "Pendiente de pago"
-        ));
-        cmbPlanMensual.setItems(FXCollections.observableArrayList(
-                SIN_PLAN, PLAN_1, PLAN_2, PLAN_3, PLAN_4
-        ));
+        cmbEstado.setItems(FXCollections.observableArrayList("Disponible", "Arrendado", "Pendiente de pago"));
+        cmbPlanMensual.setItems(FXCollections.observableArrayList(PLANES));
 
         cmbTipoSala.valueProperty().addListener((obs, oldVal, newVal) -> actualizarCamposPorSala(newVal));
         cmbTipoSala.getSelectionModel().selectFirst();
         cmbEstado.getSelectionModel().selectFirst();
         cmbPlanMensual.getSelectionModel().selectFirst();
         actualizarCamposPorSala(cmbTipoSala.getValue());
+        tblArriendos.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
+            if (newSel != null) {
+                codigoSeleccionado = newSel.getCodigo();
+            }
+        });
 
         colSala.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getTipo()));
         colEstado.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getEstado()));
@@ -128,12 +93,10 @@ public class ArriendoVistaController {
 
     private void actualizarCamposPorSala(String tipoSala) {
         boolean esSalaGrande = SalaGrande.TIPO.equals(tipoSala);
-
         cmbPlanMensual.setDisable(!esSalaGrande);
         if (!esSalaGrande) {
             cmbPlanMensual.getSelectionModel().selectFirst();
         }
-
         txtTipoUso.setDisable(esSalaGrande);
         chkUsaPlanMensual.setDisable(esSalaGrande);
         if (esSalaGrande) {
@@ -145,14 +108,13 @@ public class ArriendoVistaController {
     @FXML
     private void onGuardar() {
         try {
-            String codigo = txtCodigo.getText() == null ? "" : txtCodigo.getText().trim();
+            String codigo = textoTrim(txtCodigo.getText());
             if (codigo.isEmpty()) {
-                codigo = generarCodigoNuevo();
+                codigo = "ARR-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
                 txtCodigo.setText(codigo);
             }
-
             Arriendo arriendo = construirArriendoDesdeFormulario(codigo);
-            arriendoDAO.insertar(arriendo);
+            arriendoRepository.registrar(arriendo);
             codigoSeleccionado = arriendo.getCodigo();
             lblMensaje.setText("Arriendo registrado (" + arriendo.getCodigo() + ") - Total: $" + arriendo.calcularValorArriendo());
             refrescarTabla();
@@ -167,7 +129,7 @@ public class ArriendoVistaController {
 
     @FXML
     private void onBuscar() {
-        String codigoTexto = txtCodigo.getText() == null ? "" : txtCodigo.getText().trim();
+        String codigoTexto = textoTrim(txtCodigo.getText());
         Arriendo seleccionado = tblArriendos.getSelectionModel().getSelectedItem();
 
         if (codigoTexto.isEmpty() && seleccionado != null) {
@@ -183,23 +145,20 @@ public class ArriendoVistaController {
         }
 
         try {
-            Arriendo encontrado = arriendoDAO.buscarPorCodigo(criterio);
+            Arriendo encontrado = arriendoRepository.buscarPorCodigo(criterio);
             if (encontrado == null) {
-                for (int i = 0; i < datosTabla.size(); i++) {
-                    Arriendo actual = datosTabla.get(i);
+                for (Arriendo actual : datosTabla) {
                     if (obtenerActividad(actual).equalsIgnoreCase(criterio)
-                            || obtenerProfesorActual().equalsIgnoreCase(criterio)) {
+                            || obtenerProfesor(actual).equalsIgnoreCase(criterio)) {
                         encontrado = actual;
                         break;
                     }
                 }
             }
-
             if (encontrado == null) {
                 lblMensaje.setText("No se encontró un arriendo para: " + criterio);
                 return;
             }
-
             cargarFormulario(encontrado);
             lblMensaje.setText("Arriendo encontrado: " + encontrado.getCodigo());
         } catch (PersistenciaException e) {
@@ -214,10 +173,9 @@ public class ArriendoVistaController {
             lblMensaje.setText("Ingresa un código o selecciona un arriendo en la tabla antes de actualizar.");
             return;
         }
-
         try {
             Arriendo arriendo = construirArriendoDesdeFormulario(codigo);
-            arriendoDAO.actualizar(arriendo);
+            arriendoRepository.actualizar(arriendo);
             codigoSeleccionado = arriendo.getCodigo();
             txtCodigo.setText(arriendo.getCodigo());
             lblMensaje.setText("Arriendo actualizado (" + arriendo.getCodigo() + ") - Total: $" + arriendo.calcularValorArriendo());
@@ -240,35 +198,19 @@ public class ArriendoVistaController {
         }
 
         try {
-            arriendoDAO.eliminarPorCodigo(codigo);
+            arriendoRepository.eliminarPorCodigo(codigo);
             if (codigo.equalsIgnoreCase(codigoSeleccionado)) {
                 codigoSeleccionado = null;
+            }
+            if (codigo.equalsIgnoreCase(textoTrim(txtCodigo.getText()))) {
+                txtCodigo.clear();
             }
             lblMensaje.setText("Arriendo eliminado: " + codigo);
             refrescarTabla();
         } catch (PersistenciaException e) {
             lblMensaje.setText("Error al eliminar: " + e.getMessage());
+            refrescarTabla();
         }
-    }
-
-    private String obtenerCodigoObjetivo() {
-        String codigoTexto = txtCodigo.getText() == null ? "" : txtCodigo.getText().trim();
-        if (!codigoTexto.isEmpty()) {
-            return codigoTexto;
-        }
-        Arriendo seleccionado = tblArriendos.getSelectionModel().getSelectedItem();
-        if (seleccionado != null && seleccionado.getCodigo() != null) {
-            return seleccionado.getCodigo().trim();
-        }
-        return codigoSeleccionado == null ? "" : codigoSeleccionado.trim();
-    }
-
-    private String obtenerCriterioTexto() {
-        String actividad = txtTipoActividad.getText() == null ? "" : txtTipoActividad.getText().trim();
-        if (!actividad.isEmpty()) {
-            return actividad;
-        }
-        return obtenerProfesorActual();
     }
 
     @FXML
@@ -289,47 +231,41 @@ public class ArriendoVistaController {
         lblMensaje.setText("Formulario limpio.");
     }
 
-    private Arriendo construirArriendoDesdeFormulario(String codigo) {
+    private Arriendo construirArriendoDesdeFormulario(String codigo) throws PersistenciaException {
         String tipoSala = cmbTipoSala.getValue();
         String estado = cmbEstado.getValue();
-        int horaInicio = Integer.parseInt(txtHoraInicio.getText().trim());
-        int cantidadHoras = Integer.parseInt(txtCantidadHoras.getText().trim());
-        int cantidadPersonas = Integer.parseInt(txtCantidadPersonas.getText().trim());
+        int horaInicio = Integer.parseInt(textoTrim(txtHoraInicio.getText()));
+        int cantidadHoras = Integer.parseInt(textoTrim(txtCantidadHoras.getText()));
+        int cantidadPersonas = Integer.parseInt(textoTrim(txtCantidadPersonas.getText()));
 
+        Arriendo arriendo;
         if (SalaGrande.TIPO.equals(tipoSala)) {
-            String tipoActividad = txtTipoActividad.getText().trim();
             int numeroPlan = obtenerNumeroPlanSeleccionado();
             String modalidad = numeroPlan > 0 ? "mensual" : "ocasional";
-            return new SalaGrande(codigo, estado, horaInicio, cantidadHoras,
-                    tipoActividad, cantidadPersonas, modalidad, numeroPlan);
+            arriendo = new SalaGrande(codigo, estado, horaInicio, cantidadHoras,
+                    textoTrim(txtTipoActividad.getText()), cantidadPersonas, modalidad, numeroPlan);
         } else if (SalaChica.TIPO.equals(tipoSala)) {
-            String tipoUso = txtTipoUso.getText().trim();
+            String tipoUso = textoTrim(txtTipoUso.getText());
             if (tipoUso.isEmpty()) {
-                tipoUso = txtTipoActividad.getText().trim();
+                tipoUso = textoTrim(txtTipoActividad.getText());
             }
-            boolean usaPlanMensual = chkUsaPlanMensual.isSelected();
-            return new SalaChica(codigo, estado, horaInicio, cantidadHoras,
-                    tipoUso, cantidadPersonas, usaPlanMensual);
+            arriendo = new SalaChica(codigo, estado, horaInicio, cantidadHoras,
+                    tipoUso, cantidadPersonas, chkUsaPlanMensual.isSelected());
         } else {
             throw new IllegalArgumentException("Selecciona un tipo de sala válido.");
         }
+
+        String textoProfesor = textoTrim(txtProfesor.getText());
+        if (!textoProfesor.isEmpty()) {
+            Profesor profesor = profesorRepository.obtenerOCrearPorTexto(textoProfesor);
+            arriendo.setProfesor(profesor);
+        }
+        return arriendo;
     }
 
     private int obtenerNumeroPlanSeleccionado() {
-        String seleccion = cmbPlanMensual.getValue();
-        if (PLAN_1.equals(seleccion)) {
-            return 1;
-        }
-        if (PLAN_2.equals(seleccion)) {
-            return 2;
-        }
-        if (PLAN_3.equals(seleccion)) {
-            return 3;
-        }
-        if (PLAN_4.equals(seleccion)) {
-            return 4;
-        }
-        return 0;
+        int idx = PLANES.indexOf(cmbPlanMensual.getValue());
+        return Math.max(idx, 0);
     }
 
     private void cargarFormulario(Arriendo arriendo) {
@@ -344,7 +280,10 @@ public class ArriendoVistaController {
             SalaGrande sg = (SalaGrande) arriendo;
             txtCantidadPersonas.setText(String.valueOf(sg.getCantidadPersonas()));
             txtTipoActividad.setText(sg.getTipoActividad());
-            seleccionarPlanEnCombo(sg.getNumeroPlanMensual());
+            cmbPlanMensual.setValue(PLANES.get(
+                    sg.getNumeroPlanMensual() >= 0 && sg.getNumeroPlanMensual() < PLANES.size()
+                            ? sg.getNumeroPlanMensual() : 0
+            ));
             txtTipoUso.clear();
             chkUsaPlanMensual.setSelected(false);
         } else if (arriendo instanceof SalaChica) {
@@ -358,31 +297,28 @@ public class ArriendoVistaController {
         actualizarCamposPorSala(cmbTipoSala.getValue());
     }
 
-    private void seleccionarPlanEnCombo(int numeroPlan) {
-        if (numeroPlan == 1) {
-            cmbPlanMensual.setValue(PLAN_1);
-        } else if (numeroPlan == 2) {
-            cmbPlanMensual.setValue(PLAN_2);
-        } else if (numeroPlan == 3) {
-            cmbPlanMensual.setValue(PLAN_3);
-        } else if (numeroPlan == 4) {
-            cmbPlanMensual.setValue(PLAN_4);
-        } else {
-            cmbPlanMensual.setValue(SIN_PLAN);
+    private String obtenerCodigoObjetivo() {
+        String codigoTexto = textoTrim(txtCodigo.getText());
+        if (!codigoTexto.isEmpty()) {
+            return codigoTexto;
         }
+        Arriendo seleccionado = tblArriendos.getSelectionModel().getSelectedItem();
+        if (seleccionado != null && seleccionado.getCodigo() != null) {
+            return seleccionado.getCodigo().trim();
+        }
+        return codigoSeleccionado == null ? "" : codigoSeleccionado.trim();
     }
 
-    private String generarCodigoNuevo() {
-        return "ARR-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+    private String obtenerCriterioTexto() {
+        String actividad = textoTrim(txtTipoActividad.getText());
+        return !actividad.isEmpty() ? actividad : textoTrim(txtProfesor.getText());
     }
 
-    private String obtenerProfesorActual() {
-        return txtProfesor.getText() == null ? "" : txtProfesor.getText().trim();
-    }
     private int obtenerPersonas(Arriendo arr) {
         if (arr instanceof SalaGrande) {
             return ((SalaGrande) arr).getCantidadPersonas();
-        } else if (arr instanceof SalaChica) {
+        }
+        if (arr instanceof SalaChica) {
             return ((SalaChica) arr).getCantidadPersonas();
         }
         return 0;
@@ -391,20 +327,26 @@ public class ArriendoVistaController {
     private String obtenerActividad(Arriendo arr) {
         if (arr instanceof SalaGrande) {
             return ((SalaGrande) arr).getTipoActividad();
-        } else if (arr instanceof SalaChica) {
+        }
+        if (arr instanceof SalaChica) {
             return ((SalaChica) arr).getTipoUso();
         }
         return "";
     }
 
     private String obtenerProfesor(Arriendo arr) {
-        return txtProfesor.getText() == null ? "" : txtProfesor.getText().trim();
+        return (arr != null && arr.getProfesor() != null && arr.getProfesor().getNombreCompleto() != null)
+                ? arr.getProfesor().getNombreCompleto()
+                : "";
+    }
+
+    private String textoTrim(String valor) {
+        return valor == null ? "" : valor.trim();
     }
 
     private void refrescarTabla() {
         try {
-            List<Arriendo> lista = arriendoDAO.listarTodos();
-            datosTabla.setAll(lista);
+            datosTabla.setAll(arriendoRepository.listarTodos());
         } catch (PersistenciaException e) {
             lblMensaje.setText("Error al cargar tabla: " + e.getMessage());
         }

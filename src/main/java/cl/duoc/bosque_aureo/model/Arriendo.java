@@ -5,6 +5,7 @@ public abstract class Arriendo {
     public static final int HORA_INICIO_HORARIO_ESPECIAL = 19;
     public static final double VALOR_HORARIO_ESPECIAL = 16500.0;
 
+    private Profesor profesor;
     private int id;
     private String codigo;
     private String estado;
@@ -18,9 +19,19 @@ public abstract class Arriendo {
         setCantidadHoras(cantidadHoras);
     }
 
+    public Profesor getProfesor() {
+        return profesor;
+    }
+
+    public void setProfesor(Profesor profesor) {
+        this.profesor = profesor;
+    }
+
     public int getId() {
         return id;
     }
+
+
 
     public void setId(int id) {
         if (id < 0) {
@@ -95,11 +106,15 @@ public abstract class Arriendo {
     }
 
     protected double aplicarHorarioEspecial(double montoCalculado) {
-        double minimoEspecial = calcularMinimoHorarioEspecial();
-        if (minimoEspecial > montoCalculado) {
-            return minimoEspecial;
+        double valorHoraEspecial = 16500.0;
+        if (this.horaInicio == 19) {
+            return this.cantidadHoras * valorHoraEspecial;
+        }
+        if (this.horaInicio > 19 || (this.horaInicio + this.cantidadHoras) > 19) {
+            return Math.max(montoCalculado, this.cantidadHoras * valorHoraEspecial);
         }
         return montoCalculado;
+
     }
 
     public abstract String getTipo();
