@@ -49,10 +49,10 @@ public abstract class Arriendo {
             throw new IllegalArgumentException("El estado no puede estar vacío.");
         }
         String limpio = estado.trim();
-        if (!limpio.equalsIgnoreCase("Registrado")
-                && !limpio.equalsIgnoreCase("Confirmado")
-                && !limpio.equalsIgnoreCase("Finalizado")) {
-            throw new IllegalArgumentException("Estado inválido. Use: Registrado, Confirmado o Finalizado.");
+        if (!limpio.equalsIgnoreCase("Disponible")
+                && !limpio.equalsIgnoreCase("Arrendado")
+                && !limpio.equalsIgnoreCase("Pendiente de pago")) {
+            throw new IllegalArgumentException("Estado inválido. Use: Disponible, Arrendado o Pendiente de pago.");
         }
         this.estado = limpio;
     }
