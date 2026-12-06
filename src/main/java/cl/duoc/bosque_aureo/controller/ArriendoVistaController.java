@@ -4,6 +4,7 @@ import cl.duoc.bosque_aureo.dao.ArriendoJdbcDAO;
 import cl.duoc.bosque_aureo.dao.ArriendoRepository;
 import cl.duoc.bosque_aureo.dao.PersistenciaException;
 import cl.duoc.bosque_aureo.dao.ProfesorJdbcDAO;
+import cl.duoc.bosque_aureo.dao.ProfesorRepository;
 import cl.duoc.bosque_aureo.model.Arriendo;
 import cl.duoc.bosque_aureo.model.Profesor;
 import cl.duoc.bosque_aureo.model.SalaChica;
@@ -57,7 +58,7 @@ public class ArriendoVistaController {
     @FXML private Label lblMensaje;
 
     private final ArriendoRepository arriendoRepository = new ArriendoRepository(new ArriendoJdbcDAO());
-    private final ProfesorJdbcDAO.ProfesorRepository profesorRepository = new ProfesorJdbcDAO.ProfesorRepository(new ProfesorJdbcDAO());
+    private final ProfesorRepository profesorRepository = new ProfesorRepository(new ProfesorJdbcDAO());
     private final ObservableList<Arriendo> datosTabla = FXCollections.observableArrayList();
     private String codigoSeleccionado;
 

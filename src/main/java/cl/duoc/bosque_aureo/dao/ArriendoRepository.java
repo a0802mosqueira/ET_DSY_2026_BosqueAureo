@@ -1,7 +1,5 @@
 package cl.duoc.bosque_aureo.dao;
 
-import cl.duoc.bosque_aureo.dao.ArriendoDAO;
-import cl.duoc.bosque_aureo.dao.PersistenciaException;
 import cl.duoc.bosque_aureo.model.Arriendo;
 import java.util.ArrayList;
 

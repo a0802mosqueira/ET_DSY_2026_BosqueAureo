@@ -34,7 +34,6 @@ public class InicioSesionController {
             return;
         }
 
-        // Credenciales de prueba (luego se puede conectar a MySQL si lo deseas)
         if ("admin".equals(usuario) && "1234".equals(password)) {
             abrirPantallaPrincipal(event);
         } else {
